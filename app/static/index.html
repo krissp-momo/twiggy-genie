@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Twiggy Genie</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div id="auth-view" class="auth-shell hidden">
+    <div class="auth-card">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <h1>Twiggy Genie</h1>
+      </div>
+      <p class="subtitle">Safe, guardrail-enforced food ordering powered by MCP v2.</p>
+
+      <div class="tabs" role="tablist">
+        <button id="tab-login" class="tab active" type="button">Log in</button>
+        <button id="tab-signup" class="tab" type="button">Sign up</button>
+      </div>
+
+      <form id="login-form" class="stack">
+        <label>Email
+          <input type="email" name="email" required placeholder="you@example.com" />
+        </label>
+        <label>Password
+          <input type="password" name="password" required placeholder="••••••" />
+        </label>
+        <button type="submit" class="btn primary">Log in</button>
+      </form>
+
+      <form id="signup-form" class="stack hidden">
+        <label>Name
+          <input type="text" name="full_name" placeholder="Your name" />
+        </label>
+        <label>Email
+          <input type="email" name="email" required placeholder="you@example.com" />
+        </label>
+        <label>Password (min 6 chars)
+          <input type="password" name="password" required minlength="6" placeholder="••••••" />
+        </label>
+        <div class="row-2">
+          <label>City
+            <select name="city">
+              <option>Bengaluru</option>
+              <option>Mumbai</option>
+              <option>Delhi</option>
+              <option>Hyderabad</option>
+              <option>Chennai</option>
+              <option>Pune</option>
+            </select>
+          </label>
+          <label>Diet (optional)
+            <select name="diet">
+              <option value="">Ask me later</option>
+              <option value="veg">Veg</option>
+              <option value="jain">Jain</option>
+              <option value="eggetarian">Eggetarian</option>
+              <option value="nonveg">Non-veg</option>
+            </select>
+          </label>
+        </div>
+        <button type="submit" class="btn primary">Create account</button>
+      </form>
+
+      <div id="auth-error" class="error-banner hidden"></div>
+    </div>
+  </div>
+
+  <div id="app-view" class="app-shell hidden">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span>Twiggy Genie</span>
+      </div>
+      <nav class="topnav">
+        <button class="nav-btn active" data-tab="chat">Genie Chat</button>
+        <button class="nav-btn" data-tab="orders">Orders</button>
+        <button class="nav-btn" data-tab="profile">Profile &amp; Tokens</button>
+      </nav>
+      <div class="user-bar">
+        <span id="user-email" class="muted"></span>
+        <button id="logout-btn" class="btn ghost small">Log out</button>
+      </div>
+    </header>
+
+    <main id="panel-chat" class="workspace">
+      <section class="chat-pane">
+        <div class="chat-header">
+          <div>
+            <h2>Ask Twiggy Genie</h2>
+            <p class="muted small">Order placement always requires your explicit confirmation.</p>
+          </div>
+          <button id="reset-chat-btn" class="btn ghost small">New chat</button>
+        </div>
+
+        <div id="chat-messages" class="messages"></div>
+
+        <form id="chat-form" class="chat-input-row">
+          <input
+            id="chat-input"
+            type="text"
+            placeholder="e.g. spicy veg dinner under 350, no peanuts, in 30 minutes"
+            autocomplete="off"
+          />
+          <button id="chat-send" type="submit" class="btn primary">Send</button>
+        </form>
+      </section>
+
+      <aside class="side-pane">
+        <div class="card">
+          <div class="card-head">
+            <h3>Active Profile</h3>
+            <button class="btn ghost tiny" data-goto="profile">Edit</button>
+          </div>
+          <div id="profile-summary" class="profile-pills"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3>Live Cart</h3>
+            <button id="clear-cart-btn" class="btn ghost tiny">Clear</button>
+          </div>
+          <div id="cart-panel" class="cart-panel"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3>Recent Orders</h3>
+            <button id="refresh-orders-btn" class="btn ghost tiny">Refresh</button>
+          </div>
+          <div id="mini-orders-panel" class="mini-orders"></div>
+        </div>
+      </aside>
+    </main>
+
+    <main id="panel-orders" class="single-pane hidden">
+      <div class="card">
+        <div class="card-head">
+          <h2>Your Orders</h2>
+          <button id="orders-reload-btn" class="btn ghost small">Refresh</button>
+        </div>
+        <p class="muted small">Status updates automatically over time: PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED. Cancel is allowed only in PLACED or ACCEPTED.</p>
+        <div id="orders-list" class="orders-list"></div>
+      </div>
+    </main>
+
+    <main id="panel-profile" class="single-pane hidden">
+      <div class="grid-2">
+        <section class="card">
+          <h2>Safety Profile</h2>
+          <p class="muted small">Genie never guesses missing allergies. Leave blank if you prefer to be asked, or tick "No known allergies".</p>
+          <form id="profile-form" class="stack">
+            <label>Full name
+              <input type="text" id="prof-name" />
+            </label>
+            <label>Delivery address
+              <input type="text" id="prof-address" placeholder="Flat, street, landmark" />
+            </label>
+            <div class="row-2">
+              <label>City
+                <select id="prof-city">
+                  <option>Bengaluru</option>
+                  <option>Mumbai</option>
+                  <option>Delhi</option>
+                  <option>Hyderabad</option>
+                  <option>Chennai</option>
+                  <option>Pune</option>
+                </select>
+              </label>
+              <label>Diet
+                <select id="prof-diet">
+                  <option value="">Unset (ask me)</option>
+                  <option value="jain">Jain</option>
+                  <option value="veg">Veg (no egg)</option>
+                  <option value="eggetarian">Eggetarian</option>
+                  <option value="nonveg">Non-veg</option>
+                </select>
+              </label>
+            </div>
+            <label class="checkbox-row">
+              <input type="checkbox" id="prof-no-allergies" />
+              <span>I have <strong>no known food allergies</strong></span>
+            </label>
+            <label>Allergens (comma-separated, e.g. peanut, dairy, shellfish)
+              <input type="text" id="prof-allergens" placeholder="peanut, shellfish" />
+            </label>
+            <div class="row-2">
+              <label>Default budget (₹)
+                <input type="number" id="prof-budget" min="0" placeholder="400" />
+              </label>
+              <label>Spice preference
+                <input type="text" id="prof-spice" placeholder="mild / medium / spicy" />
+              </label>
+            </div>
+            <button type="submit" class="btn primary">Save profile</button>
+            <div id="profile-msg" class="success-banner hidden"></div>
+          </form>
+        </section>
+
+        <section class="card">
+          <h2>MCP Bearer Tokens</h2>
+          <p class="muted small">Tokens are stored hashed (SHA-256). Use one in MCP Inspector or any MCP client against <code>/mcp</code>.</p>
+          <form id="token-form" class="row-inline">
+            <input type="text" id="token-name" placeholder="Token label (e.g. inspector)" />
+            <button type="submit" class="btn primary">Create token</button>
+          </form>
+          <div id="new-token-box" class="token-reveal hidden"></div>
+          <div id="tokens-list" class="tokens-list"></div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

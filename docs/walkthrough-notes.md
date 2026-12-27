@@ -46,5 +46,15 @@
 - Verified with `pytest tests/test_mcp_server.py` — 34 total tests pass (missing/invalid bearer → 401, valid bearer → `tools/list` returns exact 8 tools, `place_order` forwards bearer user and returns structured `INVALID_CONFIRMATION`).
 - *(Pending live checks: run `npx @modelcontextprotocol/inspector --cli` against live `/mcp` and save to `docs/mcp-test.md` once deployed with Neon DB.)*
 
+## Phase 5 — Genie Web App & Safe Agent Loop
+- Added `app/agent.py` calling our own `/mcp` endpoint with the logged-in user's Bearer token and supporting both Gemini and Groq with HTTP 429 retry/backoff and `MAX_TOOL_CALLS_PER_TURN = 6`.
+- `fetch_mcp_tools_for_llm` strips `place_order` so the LLM never sees it, and `execute_mcp_tool` hard-blocks `place_order` even if hallucinated.
+- Orders are placed in Python code only when the user clicks the **Confirm Order** button (`POST /api/chat/confirm`) or sends an exact clear affirmative (`yes`, `confirm`, `go ahead`, etc.) on the next turn; orders above ₹2,000 require a second confirmation first.
+- Before searching, `check_missing_before_search` collects any missing `diet`, `allergies`, `what to eat`, or `budget` in **one** message (never assuming `allergens=None` means no allergies).
+- Above suggestions and previews, code deterministically prepends `Checking for: diet | allergies | budget | time | spice. Correct me if anything's wrong.`
+- Added plain HTML/CSS/JS frontend in `app/static/` (`index.html`, `styles.css`, `app.js`) with login/signup, streaming SSE chat, collapsible tool-call chips, preview cards with safety checklist and Confirm button, live cart panel, orders auto-refresh/cancel, profile editor (with explicit "no known allergies" checkbox), and MCP token manager; all rendered strings are HTML-escaped to prevent XSS from untrusted names.
+- Verified with `pytest tests/test_agent.py` — confirming `place_order` stripping, hard-blocking, missing-slot bundling, checking banner format, and exact affirmative matching.
+
+
 
 

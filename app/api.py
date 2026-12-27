@@ -3,9 +3,10 @@ from __future__ import annotations
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
-from app import services
+from app import agent, services
 from app.auth import clear_session_cookie, get_current_user, set_session_cookie
 from app.services import ServiceError
 
@@ -79,6 +80,14 @@ class PlaceOrderRequest(BaseModel):
 
 class CancelOrderRequest(BaseModel):
     reason: str = "Cancelled by user"
+
+
+class ChatStreamRequest(BaseModel):
+    message: str
+
+
+class ChatConfirmRequest(BaseModel):
+    acknowledge_high_value: bool = False
 
 
 # ---------------------------------------------------------------------------
@@ -337,3 +346,42 @@ def cancel_order(
         return services.cancel_order(user["id"], order_id, reason=payload.reason)
     except ServiceError as exc:
         raise _handle_service_error(exc) from exc
+
+
+# ---------------------------------------------------------------------------
+# Genie Streaming Chat & Code-Gated Order Confirmation
+# ---------------------------------------------------------------------------
+
+
+@router.post("/chat/stream")
+async def chat_stream(
+    payload: ChatStreamRequest,
+    user: dict[str, Any] = Depends(get_current_user),
+) -> StreamingResponse:
+    return StreamingResponse(
+        agent.stream_chat_turn(user["id"], payload.message),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
+    )
+
+
+@router.post("/chat/confirm")
+async def chat_confirm(
+    payload: ChatConfirmRequest,
+    user: dict[str, Any] = Depends(get_current_user),
+) -> dict[str, Any]:
+    return await agent.confirm_pending_order(
+        user["id"],
+        acknowledge_high_value=payload.acknowledge_high_value,
+    )
+
+
+@router.post("/chat/reset")
+def chat_reset(user: dict[str, Any] = Depends(get_current_user)) -> dict[str, bool]:
+    agent.reset_user_chat(user["id"])
+    return {"ok": True}
+
