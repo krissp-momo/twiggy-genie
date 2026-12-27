@@ -36,4 +36,15 @@
 - Verified password hashing, token hashing, session cookie tamper rejection, and cart-hash binding in `tests/test_auth.py`.
 - *(Pending live Neon check: end-to-end DB isolation test confirming user A cannot read/cancel user B's order once `DATABASE_URL` is added to `.env`.)*
 
+## Phase 4 — MCP Server (v2 SDK)
+- Inspected the installed `mcp` v2.4.1 SDK: `FastMCP` was removed and replaced by `mcp.server.mcpserver.MCPServer`, with `TokenVerifier` + `AuthSettings` + `get_access_token()`.
+- Added `app/mcp_server.py` exposing the exact 8 tools: `search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `preview_order`, `place_order`, `track_order`, `cancel_order`.
+- None of the tools accept a `user_id`; every call derives the caller's identity from the verified `Authorization: Bearer <token>` header (`get_access_token().subject`).
+- All tools return typed `ToolResponse(ok, data, error)` with structured `ErrorDetail(code, reason, details)` on `ServiceError`, and restaurant descriptions are omitted.
+- Configured `TransportSecuritySettings` to allow `APP_URL`, `RENDER_EXTERNAL_HOSTNAME`, `MCP_ALLOWED_HOSTS`, and localhost hosts while keeping DNS rebinding protection enabled.
+- Mounted `mcp_asgi_app` at exact path `/mcp` (no trailing-slash 307 redirect) inside `app/main.py` while starting `mcp_server.session_manager.run()` inside FastAPI's lifespan.
+- Verified with `pytest tests/test_mcp_server.py` — 34 total tests pass (missing/invalid bearer → 401, valid bearer → `tools/list` returns exact 8 tools, `place_order` forwards bearer user and returns structured `INVALID_CONFIRMATION`).
+- *(Pending live checks: run `npx @modelcontextprotocol/inspector --cli` against live `/mcp` and save to `docs/mcp-test.md` once deployed with Neon DB.)*
+
+
 
