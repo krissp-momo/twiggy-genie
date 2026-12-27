@@ -27,3 +27,13 @@
 - Order lifecycle helpers: `compute_order_status` computes `PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED` from elapsed seconds since `placed_at`, and `can_cancel_order` restricts cancellation to `PLACED` and `ACCEPTED`.
 - Verified with `pytest tests/test_rules.py` — 23 passed (including every diet, allergen normalization/missing-data, ₹2,000/₹2,001 boundaries, overnight hours, IST conversion, ETA, and cancellation window).
 
+## Phase 3 — API & Auth
+- Added `app/auth.py` with `bcrypt` password hashing, `itsdangerous` signed HTTP-only session cookies, SHA-256 hashed MCP bearer tokens (`tg_...`), and `get_current_user` supporting both cookie and Bearer auth.
+- Added `app/services.py` as the single shared business-logic layer for both REST (`/api`) and MCP (`/mcp`), enforcing all rules in `app/rules.py` and raising structured `ServiceError(code, reason)`.
+- Every cart, preview, order, and token query filters strictly by the authenticated `user_id`, so user A cannot read or cancel user B's order.
+- Restaurant `description` is never selected in `search_restaurants` or `get_menu` to keep prompt injections out of API/tool responses.
+- Added `app/api.py` exposing auth, profile, token CRUD, `POST /api/eval/token` (fresh user at city center), search/menu filters, single-restaurant cart operations, preview/place/list/track/cancel orders.
+- Verified password hashing, token hashing, session cookie tamper rejection, and cart-hash binding in `tests/test_auth.py`.
+- *(Pending live Neon check: end-to-end DB isolation test confirming user A cannot read/cancel user B's order once `DATABASE_URL` is added to `.env`.)*
+
+
