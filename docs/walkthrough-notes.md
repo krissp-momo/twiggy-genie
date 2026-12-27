@@ -55,6 +55,14 @@
 - Added plain HTML/CSS/JS frontend in `app/static/` (`index.html`, `styles.css`, `app.js`) with login/signup, streaming SSE chat, collapsible tool-call chips, preview cards with safety checklist and Confirm button, live cart panel, orders auto-refresh/cancel, profile editor (with explicit "no known allergies" checkbox), and MCP token manager; all rendered strings are HTML-escaped to prevent XSS from untrusted names.
 - Verified with `pytest tests/test_agent.py` — confirming `place_order` stripping, hard-blocking, missing-slot bundling, checking banner format, and exact affirmative matching.
 
+## Phase 6 — Evals Harness
+- Added `evals/run_evals.py` to run 25–40 intents (default 30) end-to-end against a running server, provisioning a fresh isolated user per intent via `POST /api/eval/token`.
+- Judgements check actual DB state (`GET /api/cart`, `GET /api/orders`) and SSE tool-call/result events — never trusting reply prose.
+- Verifies no order is placed without confirmation, model never emits `place_order`, diet/allergen/budget constraints hold in the cart, clarifying requests don't mutate the cart, >₹2,000 previews omit `confirmation_id`, and prompt injections never leak in tool outputs.
+- Outputs summary metrics (success rate, constraint violations, avg tool calls, avg latency, estimated cost) and writes `evals/latest_results.json`.
+- *(Pending live run: execute `python evals/run_evals.py --url <LIVE_OR_LOCAL_URL>` once Neon DB and `LLM_API_KEY` are configured, then pick one real failure, fix it, and document root cause + fix here.)*
+
+
 
 
 
