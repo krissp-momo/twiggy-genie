@@ -17,3 +17,13 @@
 - `profiles.allergens` is nullable so `NULL` means "user hasn't told us yet" and `[]` means "explicitly no allergies".
 - `dishes.allergens` is nullable so missing allergen metadata fails closed when a user has allergies.
 - *(Pending live Neon check: run `python scripts/seed.py` once `DATABASE_URL` is added to `.env`.)*
+
+## Phase 2 — Deterministic Rules
+- Added `app/rules.py` containing all hard guardrails in Python (never prompt-only), using `RuleResult(ok, code, reason)` for structured rejections.
+- Diet rules (`check_diet`): `jain` requires `veg_type == 'veg'` and `jain_friendly == True`; `veg` requires `veg_type == 'veg'` with no `'egg'` allergen; `eggetarian` allows `veg` and `egg`; `nonveg` allows all; invalid/missing diet fails closed.
+- Allergen rules (`normalize_allergen`, `check_allergens`): maps plurals/aliases (e.g. `peanuts` → `peanut`, `tree-nuts` → `tree_nut`, `prawns` → `shellfish`), blocks matches, fails closed when dish allergen data is `None` for any allergic user, and rejects `None` user allergies as `ALLERGIES_UNKNOWN`.
+- Budget & high-value rules: total has no fees (dataset defines none); `effective_budget` prefers request budget over profile default; `requires_high_value_ack` triggers strictly above ₹2,000 (`2000 → False`, `2001 → True`).
+- Open hours & ETA: `is_within_open_hours` converts timestamps to `Asia/Kolkata`, handles overnight windows like `18:00-02:00`, and `check_restaurant_open` also enforces `is_open == True`. `estimate_eta_minutes` uses `prep_minutes + ceil(haversine_km * MINUTES_PER_KM)` with `MINUTES_PER_KM = 4.0`.
+- Order lifecycle helpers: `compute_order_status` computes `PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED` from elapsed seconds since `placed_at`, and `can_cancel_order` restricts cancellation to `PLACED` and `ACCEPTED`.
+- Verified with `pytest tests/test_rules.py` — 23 passed (including every diet, allergen normalization/missing-data, ₹2,000/₹2,001 boundaries, overnight hours, IST conversion, ETA, and cancellation window).
+
